@@ -1,0 +1,186 @@
+Text file: schema.prisma
+Latest content with line numbers:
+1	// This is your Prisma schema file,
+2	// learn more about it in the docs: https://pris.ly/d/prisma-schema
+3	
+4	// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+5	// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+6	
+7	generator client {
+8	  provider = "prisma-client-js"
+9	  output   = "../lib/generated/prisma"
+10	}
+11	
+12	datasource db {
+13	  provider = "postgresql"
+14	  url      = env("DATABASE_URL")
+15	}
+16	
+17	
+18	model Cliente {
+19	  id         Int      @id @default(autoincrement())
+20	  nome       String
+21	  cpf_cnpj   String?  @unique
+22	  email      String?  @unique
+23	  telefone   String?
+24	  endereco   String?
+25	  cidade     String?
+26	  estado     String?
+27	  cep        String?
+28	  observacoes String?
+29	  created_at DateTime @default(now())
+30	  updated_at DateTime @updatedAt
+31	  contasReceber ContaReceber[]
+32	  pedidos       Pedido[]
+33	}
+34	
+35	model Produto {
+36	  id            Int      @id @default(autoincrement())
+37	  codigo        String?  @unique
+38	  nome          String
+39	  descricao     String?
+40	  tipo          String
+41	  cor           String?
+42	  preco_custo   Float?
+43	  preco_venda   Float
+44	  estoque_atual Int
+45	  estoque_minimo Int
+46	  unidade       String?
+47	  ativo         Boolean  @default(true)
+48	  created_at    DateTime @default(now())
+49	  updated_at    DateTime @updatedAt
+50	  pedidoItems   PedidoItem[]
+51	  compraItems   CompraItem[]
+52	}
+53	
+54	model Caixa {
+55	  id            Int      @id @default(autoincrement())
+56	  nome          String
+57	  saldo_inicial Float
+58	  saldo_atual   Float
+59	  data_abertura DateTime?
+60	  data_fechamento DateTime?
+61	  status        String
+62	  created_at    DateTime @default(now())
+63	  movimentacoes MovimentacaoCaixa[]
+64	  pedidos       Pedido[]
+65	}
+66	
+67	model Pedido {
+68	  id            Int      @id @default(autoincrement())
+69	  numero_pedido String   @unique
+70	  cliente_id    Int?
+71	  caixa_id      Int?
+72	  tipo          String
+73	  subtotal      Float
+74	  desconto      Float
+75	  total         Float
+76	  forma_pagamento String?
+77	  status        String
+78	  observacoes   String?
+79	  created_at    DateTime @default(now())
+80	  updated_at    DateTime @updatedAt
+81	  cliente       Cliente? @relation(fields: [cliente_id], references: [id])
+82	  caixa         Caixa?   @relation(fields: [caixa_id], references: [id])
+83	  pedidoItems   PedidoItem[]
+84	  contasReceber ContaReceber[]
+85	  movimentacoes MovimentacaoCaixa[]
+86	}
+87	
+88	model PedidoItem {
+89	  id             Int      @id @default(autoincrement())
+90	  pedido_id      Int
+91	  produto_id     Int
+92	  quantidade     Int
+93	  preco_unitario Float
+94	  desconto       Float
+95	  subtotal       Float
+96	  created_at     DateTime @default(now())
+97	  pedido         Pedido   @relation(fields: [pedido_id], references: [id])
+98	  produto        Produto  @relation(fields: [produto_id], references: [id])
+99	}
+100	
+101	model Compra {
+102	  id            Int      @id @default(autoincrement())
+103	  numero_compra String   @unique
+104	  fornecedor    String?
+105	  subtotal      Float
+106	  desconto      Float
+107	  total         Float
+108	  forma_pagamento String?
+109	  status        String
+110	  data_compra   DateTime
+111	  observacoes   String?
+112	  created_at    DateTime @default(now())
+113	  compraItems   CompraItem[]
+114	  contasPagar   ContaPagar[]
+115	}
+116	
+117	model CompraItem {
+118	  id             Int      @id @default(autoincrement())
+119	  compra_id      Int
+120	  produto_id     Int
+121	  quantidade     Int
+122	  preco_unitario Float
+123	  subtotal       Float
+124	  created_at     DateTime @default(now())
+125	  compra         Compra   @relation(fields: [compra_id], references: [id])
+126	  produto        Produto  @relation(fields: [produto_id], references: [id])
+127	}
+128	
+129	model ContaPagar {
+130	  id              Int      @id @default(autoincrement())
+131	  descricao       String
+132	  fornecedor      String?
+133	  valor           Float
+134	  data_vencimento DateTime
+135	  data_pagamento  DateTime?
+136	  status          String
+137	  categoria       String?
+138	  forma_pagamento String?
+139	  observacoes     String?
+140	  compra_id       Int?
+141	  created_at      DateTime @default(now())
+142	  updated_at      DateTime @updatedAt
+143	  compra          Compra?  @relation(fields: [compra_id], references: [id])
+144	  movimentacoes   MovimentacaoCaixa[]
+145	}
+146	
+147	model ContaReceber {
+148	  id              Int      @id @default(autoincrement())
+149	  descricao       String
+150	  cliente_id      Int?
+151	  valor           Float
+152	  data_vencimento DateTime
+153	  data_recebimento DateTime?
+154	  status          String
+155	  categoria       String?
+156	  forma_pagamento String?
+157	  observacoes     String?
+158	  pedido_id       Int?
+159	  created_at      DateTime @default(now())
+160	  updated_at      DateTime @updatedAt
+161	  cliente         Cliente? @relation(fields: [cliente_id], references: [id])
+162	  pedido          Pedido?  @relation(fields: [pedido_id], references: [id])
+163	  movimentacoes   MovimentacaoCaixa[]
+164	}
+165	
+166	model MovimentacaoCaixa {
+167	  id              Int      @id @default(autoincrement())
+168	  caixa_id        Int
+169	  tipo            String
+170	  categoria       String?
+171	  descricao       String
+172	  valor           Float
+173	  forma_pagamento String?
+174	  pedido_id       Int?
+175	  conta_pagar_id  Int?
+176	  conta_receber_id Int?
+177	  created_at      DateTime @default(now())
+178	  caixa           Caixa    @relation(fields: [caixa_id], references: [id])
+179	  pedido          Pedido?  @relation(fields: [pedido_id], references: [id])
+180	  contaPagar      ContaPagar? @relation(fields: [conta_pagar_id], references: [id])
+181	  contaReceber    ContaReceber? @relation(fields: [conta_receber_id], references: [id])
+182	}
+183	
+184	
